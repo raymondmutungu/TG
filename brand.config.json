@@ -1,11 +1,11 @@
 {
-    "brand_name": "Traders Scheem",
-    "brand_domain": "traderscheem.com",
+    "brand_name": "TradeGrind",
+    "brand_domain": "tradersgrind.vercel.app",
     "brand_hostname": {
-        "staging": "staging.traderscheem.com/dashboard",
-        "production": "traderscheem.com/dashboard"
+        "staging": "tradersgrind.vercel.app/dashboard",
+        "production": "tradersgrind.vercel.app/dashboard"
     },
-    "domain_name": "Traderscheem.com",
+    "domain_name": "tradersgrind.vercel.app",
     "colors": {
         "primary": "#0284C7",
         "secondary": "#7C3AED",
@@ -93,17 +93,17 @@
         "css_variable_prefix": "--brand"
     },
     "platform": {
-        "name": "Traders Scheem",
+        "name": "TradeGrind",
         "footer": {
             "enable_language_settings": false,
             "enable_theme_toggle": true
         },
         "hostname": {
             "production": {
-                "com": "traderscheem.com"
+                "com": "tradersgrind.vercel.app"
             },
             "staging": {
-                "com": "staging.traderscheem.com"
+                "com": "tradersgrind.vercel.app"
             }
         },
         "auth2_url": {
