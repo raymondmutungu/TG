@@ -1,5 +1,5 @@
 {
-    "brand_name": "Traders Scheem",
+    "brand_name": "TradeGrind",
     "brand_logo": "brand/platform-logo.svg",
     "brand_logo_dark": "brand/platform-logo.svg",
     "brand_domain": "deriv.com",
@@ -8,10 +8,10 @@
         "production": "home.deriv.com/dashboard"
     },
     "platform": {
-        "name": "Traders Scheem",
-        "description": "Manual trading on Traders Scheem.",
+        "name": "TradeGrind",
+        "description": "Manual trading on TradeGrind.",
         "logo": "brand/platform-logo.svg",
-        "home_url": "https://traderscheem.com/",
+        "home_url": "https://tradersgrind.vercel.app/",
         "help_centre_url": "https://trade.deriv.com/help-centre"
     },
     "signup_url": {
@@ -68,8 +68,7 @@
         "language_switcher": false
     },
     "production_hosts": [
-        "traderscheem.com",
-        "www.traderscheem.com"
+        "tradersgrind.vercel.app"
     ],
     "environment": ""
 }
