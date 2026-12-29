@@ -17,8 +17,8 @@ type TLogoMarkProps = {
 };
 
 /**
- * "Traders Scheem" -> ["Traders ", "Scheem"]: splits at the first inner capital so
- * each half gets its own colour and the emblem initials read "TS".
+ * "TradeGrind" -> ["Trade", "Grind"]: splits at the first inner capital so
+ * each half gets its own colour and the emblem initials read "TG".
  */
 const splitWordmark = (name: string): [string, string] => {
     for (let i = 1; i < name.length; i++) {
