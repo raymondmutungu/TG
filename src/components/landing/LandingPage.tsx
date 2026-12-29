@@ -67,7 +67,7 @@ const TopTicker = ({ feed }: { feed: TFeedState }) => {
     );
 };
 
-// "Traders Scheem" -> ["Traders ", "Scheem"]: split at the first inner capital.
+// "TradeGrind" -> ["Trade", "Grind"]: split at the first inner capital.
 const splitName = (name: string): [string, string] => {
     for (let i = 1; i < name.length; i++) if (/[A-Z]/.test(name[i])) return [name.slice(0, i), name.slice(i)];
     return [name, ''];
