@@ -8,7 +8,7 @@ export type TSidebarItem = {
 
 export const SIDEBAR_INTRO = (): TSidebarItem[] => [
     {
-        label: localize('Welcome to Traders Scheem!'),
+        label: localize('Welcome to TradeGrind!'),
         content: [
             {
                 data: localize(
@@ -21,14 +21,14 @@ export const SIDEBAR_INTRO = (): TSidebarItem[] => [
     },
     {
         label: localize('Guide'),
-        content: [{ data: localize('Traders Scheem - your automated trading partner') }],
+        content: [{ data: localize('TradeGrind - your automated trading partner') }],
         link: true,
     },
     {
         label: localize('FAQs'),
         content: [
             {
-                data: localize('What is Traders Scheem?'),
+                data: localize('What is TradeGrind?'),
                 faq_id: 'faq-0',
             },
             {
