@@ -36,9 +36,10 @@ const AIScannerButton = ({ onClick }: TAIScannerButtonProps) => {
 
     const handlePointerDown = useCallback(
         (e: React.PointerEvent<HTMLDivElement>) => {
-            // Keep touch gestures native so a finger can scroll past this control.
-            // Mouse and pen users can still drag it to reposition it.
-            if (e.pointerType === 'touch' || e.button !== POINTER_BUTTON_PRIMARY) return;
+            // Touch, mouse and pen can all reposition the floating control.
+            // The small fixed hit area uses touch-action:none in CSS so dragging
+            // the button is reliable without changing scrolling elsewhere.
+            if (e.button !== POINTER_BUTTON_PRIMARY) return;
             const node = nodeRef.current;
             if (!node) return;
 
@@ -120,7 +121,7 @@ const AIScannerButton = ({ onClick }: TAIScannerButtonProps) => {
                 suppressNativeClickRef.current = false;
                 return;
             }
-            // Touch taps skip pointer capture and activate through the native click.
+            // A tap is handled by the native click; a completed drag is suppressed.
             performClick();
         },
         [performClick]
