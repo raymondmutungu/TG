@@ -276,3 +276,12 @@
         }
     }
 }
+
+
+// Decorative scenes are non-essential. On phones, remove their continuously
+// animated layers so scrolling and interactive trading controls get the frame budget.
+@media (max-width: 767px), (pointer: coarse) {
+    .scene-fx {
+        display: none;
+    }
+}
