@@ -8,6 +8,7 @@ import { getUrlBase } from '@/components/shared';
 import TransactionDetailsModal from '@/components/transaction-details';
 import { api_base, ApiHelpers, ServerTime } from '@/external/bot-skeleton';
 import { CONNECTION_STATUS } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
+import { DBOT_TABS } from '@/constants/bot-contents';
 import { useApiBase } from '@/hooks/useApiBase';
 import useDevMode from '@/hooks/useDevMode';
 import { useStore } from '@/hooks/useStore';
@@ -19,7 +20,7 @@ import { localize } from '@deriv-com/translations';
 import Audio from '../components/audio';
 import BlocklyLoading from '../components/blockly-loading';
 import BotStopped from '../components/bot-stopped';
-import BotBuilder from '../pages/bot-builder';
+const BotBuilder = lazy(() => import('../pages/bot-builder'));
 import Main from '../pages/main';
 import './app.scss';
 import 'react-toastify/dist/ReactToastify.css';
@@ -37,7 +38,8 @@ const AppContent = observer(() => {
     const [is_loading, setIsLoading] = React.useState(true);
 
     const store = useStore();
-    const { app, transactions, common, client } = store;
+    const { app, transactions, common, client, dashboard } = store;
+    const { active_tab } = dashboard;
     const { is_dark_mode_on } = useThemeSwitcher();
 
     const { recovered_transactions, recoverPendingContracts } = transactions;
@@ -207,7 +209,11 @@ const AppContent = observer(() => {
                         <div className='bot-dashboard bot' data-testid='dt_bot_dashboard'>
                             <Audio />
                             <Main />
-                            <BotBuilder />
+                            {active_tab === DBOT_TABS.BOT_BUILDER && (
+                                <Suspense fallback={<BlocklyLoading />}>
+                                    <BotBuilder />
+                                </Suspense>
+                            )}
                             <BotStopped />
                             <TransactionDetailsModal />
                             <ToastContainer limit={3} draggable={false} />
