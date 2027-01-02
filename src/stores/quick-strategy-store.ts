@@ -49,6 +49,97 @@ interface IQuickStrategyStore {
     setOptionsLoading: (is_loading: boolean) => void;
 }
 
+/**
+ * Add a per-run trade cap to AI Scanner strategies without changing the
+ * original Martingale / D'Alembert strategy logic.
+ *
+ * The starting account run total is captured once in TRADE_OPTIONS. After
+ * every completed contract, the existing after-purchase logic is allowed to
+ * call "Trade again" only while this run's completed-trade delta is below the
+ * user-selected maximum.
+ */
+const applyAiTradeLimit = (strategy_dom: Document, max_trades: number) => {
+    const limit = Math.max(1, Math.min(1000, Math.trunc(Number(max_trades) || 5)));
+    const blockly = window.Blockly;
+    const textToDom = blockly?.utils?.xml?.textToDom;
+    if (typeof textToDom !== 'function') throw new Error('Blockly XML tools are not ready.');
+
+    const suffix = Date.now().toString(36);
+    const variable_id = `tg_ai_start_runs_${suffix}`;
+    const variable_name = `AI Scanner start runs ${suffix}`;
+    const parseBlock = (markup: string): Element => {
+        const xml = textToDom(`<xml xmlns="http://www.w3.org/1999/xhtml">${markup}</xml>`);
+        const block = xml?.documentElement?.firstElementChild ?? xml?.firstElementChild;
+        if (!block) throw new Error('Could not prepare the AI trade limit.');
+        return block;
+    };
+    const directChild = (parent: Element | null, tag: string, name: string) =>
+        parent
+            ? Array.from(parent.children).find(
+                  child => child.tagName.toLowerCase() === tag && child.getAttribute('name') === name
+              ) ?? null
+            : null;
+
+    const variables = strategy_dom.querySelector('variables');
+    const trade_definition = strategy_dom.querySelector('block[type="trade_definition"]');
+    const trade_options = directChild(trade_definition, 'statement', 'TRADE_OPTIONS');
+    const first_trade_option = trade_options ? Array.from(trade_options.children).find(child => child.tagName === 'block') : null;
+    const after_purchase = strategy_dom.querySelector('block[type="after_purchase"]');
+    const after_stack = directChild(after_purchase, 'statement', 'AFTERPURCHASE_STACK');
+    const existing_after_logic = after_stack
+        ? Array.from(after_stack.children).find(child => child.tagName === 'block')
+        : null;
+
+    if (!variables || !trade_options || !first_trade_option || !after_stack || !existing_after_logic) {
+        throw new Error('This strategy template cannot accept a trade limit.');
+    }
+
+    const variable = strategy_dom.createElement('variable');
+    variable.setAttribute('type', '');
+    variable.setAttribute('id', variable_id);
+    variable.textContent = variable_name;
+    variables.appendChild(variable);
+
+    const start_runs = parseBlock(
+        `<block type="variables_set" id="tg_ai_start_${suffix}">
+            <field name="VAR" id="${variable_id}" variabletype="">${variable_name}</field>
+            <value name="VALUE"><block type="total_runs" id="tg_ai_total_start_${suffix}"></block></value>
+            <next></next>
+        </block>`
+    );
+    const start_next = directChild(start_runs, 'next', '');
+    if (!start_next) throw new Error('Could not initialise the AI trade counter.');
+    start_next.appendChild(first_trade_option);
+    trade_options.appendChild(start_runs);
+
+    const guard = parseBlock(
+        `<block type="controls_if" id="tg_ai_limit_guard_${suffix}">
+            <value name="IF0">
+                <block type="logic_compare" id="tg_ai_limit_compare_${suffix}">
+                    <field name="OP">LT</field>
+                    <value name="A">
+                        <block type="math_arithmetic" id="tg_ai_limit_delta_${suffix}">
+                            <field name="OP">MINUS</field>
+                            <value name="A"><block type="total_runs" id="tg_ai_total_now_${suffix}"></block></value>
+                            <value name="B"><block type="variables_get" id="tg_ai_start_get_${suffix}">
+                                <field name="VAR" id="${variable_id}" variabletype="">${variable_name}</field>
+                            </block></value>
+                        </block>
+                    </value>
+                    <value name="B"><block type="math_number" id="tg_ai_limit_value_${suffix}">
+                        <field name="NUM">${limit}</field>
+                    </block></value>
+                </block>
+            </value>
+            <statement name="DO0"></statement>
+        </block>`
+    );
+    const guard_statement = directChild(guard, 'statement', 'DO0');
+    if (!guard_statement) throw new Error('Could not apply the AI trade limit.');
+    guard_statement.appendChild(existing_after_logic);
+    after_stack.appendChild(guard);
+};
+
 export default class QuickStrategyStore implements IQuickStrategyStore {
     root_store: RootStore;
     is_open = false;
@@ -187,7 +278,11 @@ export default class QuickStrategyStore implements IQuickStrategyStore {
                 el_block.innerHTML = value;
             });
         };
-        const { unit, action, type, growth_rate, ...rest_data } = data;
+        const { unit, action, type, growth_rate, ai_max_trades, ...rest_data } = data;
+
+        if (Number(ai_max_trades) > 0) {
+            applyAiTradeLimit(strategy_dom, Number(ai_max_trades));
+        }
         const fields_to_update = {
             market,
             submarket,
