@@ -148,7 +148,8 @@ const AppContent = observer(() => {
 
     React.useEffect(() => {
         if (is_api_initialized) {
-            init();
+            // changeActiveSymbolLoadingState() performs the shared initialization.
+            // Avoid initializing ServerTime and the DBot engine stores twice on startup.
             setIsLoading(true);
             if (!client.is_logged_in) {
                 changeActiveSymbolLoadingState();
