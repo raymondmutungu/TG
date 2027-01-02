@@ -14,6 +14,7 @@ const AIScannerButton = ({ onClick }: TAIScannerButtonProps) => {
     const draggedRef = useRef<boolean>(false);
     const shouldClickOnReleaseRef = useRef<boolean>(false);
     const pointerIdRef = useRef<number | null>(null);
+    const suppressNativeClickRef = useRef<boolean>(false);
     const dragStartPointerRef = useRef<{ x: number; y: number } | null>(null);
     const dragStartRectRef = useRef<DOMRect | null>(null);
     const dragStartPositionRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -35,7 +36,9 @@ const AIScannerButton = ({ onClick }: TAIScannerButtonProps) => {
 
     const handlePointerDown = useCallback(
         (e: React.PointerEvent<HTMLDivElement>) => {
-            if (e.button !== POINTER_BUTTON_PRIMARY) return;
+            // Keep touch gestures native so a finger can scroll past this control.
+            // Mouse and pen users can still drag it to reposition it.
+            if (e.pointerType === 'touch' || e.button !== POINTER_BUTTON_PRIMARY) return;
             const node = nodeRef.current;
             if (!node) return;
 
@@ -88,6 +91,11 @@ const AIScannerButton = ({ onClick }: TAIScannerButtonProps) => {
         if (pointerIdRef.current !== e.pointerId) return;
 
         const wasClick = shouldClickOnReleaseRef.current && !draggedRef.current;
+        // Prevent the browser's follow-up click from firing a second activation.
+        suppressNativeClickRef.current = true;
+        window.setTimeout(() => {
+            suppressNativeClickRef.current = false;
+        }, 500);
 
         pointerIdRef.current = null;
         dragStartPointerRef.current = null;
@@ -107,9 +115,15 @@ const AIScannerButton = ({ onClick }: TAIScannerButtonProps) => {
     const handleButtonClickCapture = useCallback(
         (e: React.MouseEvent<HTMLButtonElement>) => {
             e.stopPropagation();
-            e.preventDefault();
+            if (suppressNativeClickRef.current) {
+                e.preventDefault();
+                suppressNativeClickRef.current = false;
+                return;
+            }
+            // Touch taps skip pointer capture and activate through the native click.
+            performClick();
         },
-        []
+        [performClick]
     );
 
     return (

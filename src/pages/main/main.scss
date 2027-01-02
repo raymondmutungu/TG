@@ -261,6 +261,7 @@
 
         @include mobile-or-tablet-screen {
             height: var(--tab-content-height-mobile);
+            -webkit-overflow-scrolling: touch;
         }
 
         > * {
