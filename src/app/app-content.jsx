@@ -124,34 +124,59 @@ const AppContent = observer(() => {
     const changeActiveSymbolLoadingState = () => {
         init();
 
-        const retrieveActiveSymbols = () => {
-            const { active_symbols } = ApiHelpers.instance;
+        let intervalId;
+        let timeoutId;
+        let cancelled = false;
+        let is_retrieving = false;
 
-            active_symbols.retrieveActiveSymbols(true).then(() => {
-                setIsLoading(false);
-            });
+        const finishLoading = () => {
+            if (!cancelled) setIsLoading(false);
         };
 
+        const retrieveActiveSymbols = async () => {
+            if (cancelled || is_retrieving) return;
+            const active_symbols = ApiHelpers?.instance?.active_symbols;
+            if (!active_symbols) return;
+
+            is_retrieving = true;
+            if (intervalId) clearInterval(intervalId);
+            try {
+                await active_symbols.retrieveActiveSymbols(true);
+            } catch (error) {
+                console.error('Unable to retrieve active symbols:', error);
+            } finally {
+                if (timeoutId) clearTimeout(timeoutId);
+                finishLoading();
+            }
+        };
+
+        // Some API sessions expose the helper shortly after the socket opens.
+        // Poll briefly, rather than leaving mobile users on an endless loader.
         if (ApiHelpers?.instance?.active_symbols) {
             retrieveActiveSymbols();
         } else {
-            // This is a workaround to fix the issue where the active symbols are not loaded immediately
-            // when the API is initialized. Should be replaced with RxJS pubsub
-            const intervalId = setInterval(() => {
-                if (ApiHelpers?.instance?.active_symbols) {
-                    clearInterval(intervalId);
-                    retrieveActiveSymbols();
-                }
-            }, 1000);
+            intervalId = setInterval(retrieveActiveSymbols, 250);
+            timeoutId = setTimeout(() => {
+                if (intervalId) clearInterval(intervalId);
+                console.warn('Active symbols were not ready before the startup timeout.');
+                finishLoading();
+            }, 12000);
         }
+
+        return () => {
+            cancelled = true;
+            if (intervalId) clearInterval(intervalId);
+            if (timeoutId) clearTimeout(timeoutId);
+        };
     };
 
     React.useEffect(() => {
         if (is_api_initialized) {
-            init();
+            // changeActiveSymbolLoadingState() performs the shared initialization.
+            // Avoid initializing ServerTime and the DBot engine stores twice on startup.
             setIsLoading(true);
             if (!client.is_logged_in) {
-                changeActiveSymbolLoadingState();
+                return changeActiveSymbolLoadingState();
             }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -159,7 +184,7 @@ const AppContent = observer(() => {
 
     React.useEffect(() => {
         if (client.is_logged_in && is_api_initialized) {
-            changeActiveSymbolLoadingState();
+            return changeActiveSymbolLoadingState();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [is_api_initialized, client.loginid]);

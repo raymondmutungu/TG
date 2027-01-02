@@ -168,41 +168,31 @@ const AppWrapper = observer(() => {
         resetUrlParamProcessing();
     }, [location.search]);
 
+    // Keep the mobile tab-shadow observers stable. The previous effect ran after
+    // every render, creating duplicate observers and retaining their targets.
     React.useEffect(() => {
         const el_dashboard = document.getElementById('id-dbot-dashboard');
         // Right-most tab drives the right-hand scroll shadow.
         const el_last_tab = document.getElementById('id-copy-trader');
+        if (!('IntersectionObserver' in window)) return;
 
         const observer_dashboard = new window.IntersectionObserver(
-            ([entry]) => {
-                if (entry.isIntersecting) {
-                    setLeftTabShadow(false);
-                    return;
-                }
-                setLeftTabShadow(true);
-            },
-            {
-                root: null,
-                threshold: 0.5, // set offset 0.1 means trigger if atleast 10% of element in viewport
-            }
+            ([entry]) => setLeftTabShadow(!entry.isIntersecting),
+            { root: null, threshold: 0.5 }
+        );
+        const observer_last_tab = new window.IntersectionObserver(
+            ([entry]) => setRightTabShadow(!entry.isIntersecting),
+            { root: null, threshold: 0.5 }
         );
 
-        const observer_last_tab = new window.IntersectionObserver(
-            ([entry]) => {
-                if (entry.isIntersecting) {
-                    setRightTabShadow(false);
-                    return;
-                }
-                setRightTabShadow(true);
-            },
-            {
-                root: null,
-                threshold: 0.5, // set offset 0.1 means trigger if atleast 10% of element in viewport
-            }
-        );
-        observer_dashboard.observe(el_dashboard);
-        observer_last_tab.observe(el_last_tab);
-    });
+        if (el_dashboard) observer_dashboard.observe(el_dashboard);
+        if (el_last_tab) observer_last_tab.observe(el_last_tab);
+
+        return () => {
+            observer_dashboard.disconnect();
+            observer_last_tab.disconnect();
+        };
+    }, []);
 
     React.useEffect(() => {
         if (connectionStatus !== CONNECTION_STATUS.OPENED) {
