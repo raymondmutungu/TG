@@ -15,7 +15,7 @@ export type TBotParams = {
     stake: number;
     /** Martingale multiplier. */
     martingale: number;
-    /** Consecutive wins to stop after (0 = no limit). */
+    /** Maximum number of completed trades for this AI run. */
     wins: number;
     /** Stop loss in account currency (0 = none). */
     stopLoss: number;
@@ -67,8 +67,8 @@ export const buildQuickStrategyFormData = (
         boolean_martingale: !!params.useMartingale,
         boolean_max_stake: Number(params.stopLoss) > 0,
         max_stake: stop_loss,
-        boolean_tick_count: Number(params.wins) > 0,
-        tick_count: String(Math.max(0, Math.trunc(params.wins))),
+        // Used by QuickStrategyStore to add a run-scoped limit to the AI strategy.
+        ai_max_trades: Math.max(1, Math.trunc(Number(params.wins) || 5)),
         take_profit: '0',
         profit: '0',
         loss: stop_loss,
