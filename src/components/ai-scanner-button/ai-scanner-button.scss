@@ -316,3 +316,34 @@
         }
     }
 }
+
+
+// Phones and touch-first devices have less GPU headroom. Keep the AI Scanner
+// button and all pointer/click behaviour, but stop continuously repainting its
+// decorative effects while the user scrolls or interacts with trading tools.
+@media (max-width: 767px), (pointer: coarse) {
+    .ai-scanner-button {
+        &__button-wrap,
+        &__ring,
+        &__pulse,
+        &__label,
+        &__sheen,
+        &__scan,
+        &__spark,
+        &__status {
+            animation: none;
+        }
+
+        &__ring,
+        &__pulse,
+        &__sheen,
+        &__scan,
+        &__spark {
+            display: none;
+        }
+
+        &__button {
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.24);
+        }
+    }
+}
