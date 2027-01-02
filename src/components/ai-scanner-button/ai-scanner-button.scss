@@ -318,21 +318,32 @@
 }
 
 
-// Do not disable browser panning on touchscreens: users should be able to
-// scroll naturally when their finger starts near the floating AI control.
+// Keep the AI control draggable on touch devices. The restriction is local to
+// the button, so normal page scrolling remains available everywhere else.
 @media (pointer: coarse) {
     .ai-scanner-button__wrapper {
-        touch-action: manipulation;
+        touch-action: none;
     }
 }
 
-
-// Remove continuous decorative repainting from the floating control on phones.
-// The button itself stays visible and fully interactive.
+// Keep the recognisable floating movement on phones, but avoid the heavier
+// rotating ring, particles and repeated blur effects on mobile GPUs.
 @media (max-width: 767px), (pointer: coarse) {
+    .ai-scanner-button__wrapper {
+        bottom: calc(11rem + env(safe-area-inset-bottom, 0px));
+    }
+
     .ai-scanner-button {
-        &__button-wrap,
-        &__button,
+        &__button-wrap {
+            animation: ai-scanner-float 2200ms ease-in-out infinite;
+            will-change: transform;
+        }
+
+        &__button {
+            animation: ai-scanner-glow 2600ms ease-in-out infinite;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.24);
+        }
+
         &__label,
         &__status {
             animation: none;
@@ -344,10 +355,6 @@
         &__scan,
         &__spark {
             display: none;
-        }
-
-        &__button {
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.24);
         }
     }
 }
