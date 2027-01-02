@@ -316,3 +316,12 @@
         }
     }
 }
+
+
+// Do not disable browser panning on touchscreens: users should be able to
+// scroll naturally when their finger starts near the floating AI control.
+@media (pointer: coarse) {
+    .ai-scanner-button__wrapper {
+        touch-action: manipulation;
+    }
+}
