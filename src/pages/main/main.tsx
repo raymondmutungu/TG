@@ -5,7 +5,7 @@ import { observer } from 'mobx-react-lite';
 import { useLocation, useNavigate } from 'react-router-dom';
 import AIScannerButton from '@/components/ai-scanner-button/AIScannerButton';
 import ChunkLoader from '@/components/loader/chunk-loader';
-import { generateOAuthURL } from '@/components/shared';
+import { generateOAuthURL, getUrlBase } from '@/components/shared';
 import DesktopWrapper from '@/components/shared_ui/desktop-wrapper';
 import Dialog from '@/components/shared_ui/dialog';
 import MobileWrapper from '@/components/shared_ui/mobile-wrapper';
@@ -42,7 +42,14 @@ const EntryScannerModal = lazy(() => import('@/components/ai-entry-scanner/Entry
 const ChartModal = lazy(() => import('../chart/chart-modal'));
 const TradingViewModal = lazy(() => import('@/components/trading-view-chart/trading-view-modal'));
 const RunStrategy = lazy(() => import('../dashboard/run-strategy'));
-const ChartWrapper = lazy(() => import('../chart/chart-wrapper'));
+const ChartWrapper = lazy(async () => {
+    // SmartCharts is one of the heaviest optional dependencies. Load it only
+    // when the Charts tab is opened, and set its asset path before importing
+    // the chart component so the renderer can resolve its static assets.
+    const { setSmartChartsPublicPath } = await import('@deriv-com/smartcharts-champion');
+    setSmartChartsPublicPath(getUrlBase('/js/smartcharts/'));
+    return import('../chart/chart-wrapper');
+});
 const Tutorial = lazy(() => import('../tutorials'));
 const FreeBots = lazy(() => import('../free-bots'));
 const AnalysisTool = lazy(() => import('../analysis-tool'));
