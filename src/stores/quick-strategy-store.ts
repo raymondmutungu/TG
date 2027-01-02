@@ -107,7 +107,7 @@ const applyAiTradeLimit = (strategy_dom: Document, max_trades: number) => {
             <next></next>
         </block>`
     );
-    const start_next = directChild(start_runs, 'next', '');
+    const start_next = Array.from(start_runs.children).find(child => child.tagName.toLowerCase() === 'next');
     if (!start_next) throw new Error('Could not initialise the AI trade counter.');
     start_next.appendChild(first_trade_option);
     trade_options.appendChild(start_runs);
