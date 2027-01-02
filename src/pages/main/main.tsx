@@ -3,16 +3,14 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import classNames from 'classnames';
 import { observer } from 'mobx-react-lite';
 import { useLocation, useNavigate } from 'react-router-dom';
-import EntryScannerModal from '@/components/ai-entry-scanner/EntryScannerModal';
 import AIScannerButton from '@/components/ai-scanner-button/AIScannerButton';
 import ChunkLoader from '@/components/loader/chunk-loader';
-import { generateOAuthURL } from '@/components/shared';
+import { generateOAuthURL, getUrlBase } from '@/components/shared';
 import DesktopWrapper from '@/components/shared_ui/desktop-wrapper';
 import Dialog from '@/components/shared_ui/dialog';
 import MobileWrapper from '@/components/shared_ui/mobile-wrapper';
 import Tabs from '@/components/shared_ui/tabs/tabs';
 import TradeTypeConfirmationModal from '@/components/trade-type-confirmation-modal';
-import TradingViewModal from '@/components/trading-view-chart/trading-view-modal';
 import { DBOT_TABS, TAB_IDS } from '@/constants/bot-contents';
 import { api_base, updateWorkspaceName } from '@/external/bot-skeleton';
 import { CONNECTION_STATUS } from '@/external/bot-skeleton/services/api/observables/connection-status-stream';
@@ -36,13 +34,22 @@ import NavIcon from '@/components/nav-icon/NavIcon';
 import { Localize, localize } from '@deriv-com/translations';
 import { useDevice } from '@deriv-com/ui';
 import RunPanel from '../../components/run-panel';
-import ChartModal from '../chart/chart-modal';
 import Dashboard from '../dashboard';
-import RunStrategy from '../dashboard/run-strategy';
 import SceneFx from '@/components/scene-fx/SceneFx';
 import './main.scss';
 
-const ChartWrapper = lazy(() => import('../chart/chart-wrapper'));
+const EntryScannerModal = lazy(() => import('@/components/ai-entry-scanner/EntryScannerModal'));
+const ChartModal = lazy(() => import('../chart/chart-modal'));
+const TradingViewModal = lazy(() => import('@/components/trading-view-chart/trading-view-modal'));
+const RunStrategy = lazy(() => import('../dashboard/run-strategy'));
+const ChartWrapper = lazy(async () => {
+    // SmartCharts is one of the heaviest optional dependencies. Load it only
+    // when the Charts tab is opened, and set its asset path before importing
+    // the chart component so the renderer can resolve its static assets.
+    const { setSmartChartsPublicPath } = await import('@deriv-com/smartcharts-champion');
+    setSmartChartsPublicPath(getUrlBase('/js/smartcharts/'));
+    return import('../chart/chart-wrapper');
+});
 const Tutorial = lazy(() => import('../tutorials'));
 const FreeBots = lazy(() => import('../free-bots'));
 const AnalysisTool = lazy(() => import('../analysis-tool'));
@@ -618,12 +625,22 @@ const AppWrapper = observer(() => {
             <DesktopWrapper>
                 {!hide_run_panel && (
                     <div className='main__run-strategy-wrapper'>
-                        <RunStrategy />
+                        <Suspense fallback={null}>
+                            <RunStrategy />
+                        </Suspense>
                         <RunPanel />
                     </div>
                 )}
-                <ChartModal />
-                <TradingViewModal />
+                {is_chart_modal_visible && (
+                    <Suspense fallback={null}>
+                        <ChartModal />
+                    </Suspense>
+                )}
+                {is_trading_view_modal_visible && (
+                    <Suspense fallback={null}>
+                        <TradingViewModal />
+                    </Suspense>
+                )}
             </DesktopWrapper>
             <MobileWrapper>{!is_open && !hide_run_panel && <RunPanel />}</MobileWrapper>
             <Dialog
@@ -661,7 +678,11 @@ const AppWrapper = observer(() => {
             })()}
 
             {/* AI Scanner floats across every tab */}
-            <EntryScannerModal isOpen={is_ai_scanner_open} onClose={() => setAiScannerOpen(false)} />
+            {is_ai_scanner_open && (
+                <Suspense fallback={null}>
+                    <EntryScannerModal isOpen onClose={() => setAiScannerOpen(false)} />
+                </Suspense>
+            )}
             <AIScannerButton onClick={() => setAiScannerOpen(true)} />
         </React.Fragment>
     );
